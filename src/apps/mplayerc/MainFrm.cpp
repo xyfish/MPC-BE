@@ -14457,24 +14457,23 @@ bool CMainFrame::OpenMediaPrivate(std::unique_ptr<OpenMediaData>& pOMD)
 		}
 		else {
 			// load fonts from 'fonts' folder
-			const CStringW fontDir = GetFolderPath(pFileData->fi) + L"\\fonts\\";
+			const CString path[] = {GetFolderPath(pFileData->fi) + L"\\fonts\\", L".\\fonts\\"};
+			const int pathSize = *(&path + 1) - path;
 
-			if (::PathIsDirectoryW(fontDir)) {
-				WIN32_FIND_DATAW fd = { 0 };
-				HANDLE hFind = FindFirstFileW(fontDir + L"*.ttf", &fd);
-				if (hFind != INVALID_HANDLE_VALUE) {
-					do {
-						m_FontInstaller.InstallFontFile(fontDir + fd.cFileName);
-					} while (FindNextFileW(hFind, &fd));
-					FindClose(hFind);
-				}
-
-				hFind = FindFirstFileW(fontDir + L"*.otf", &fd);
-				if (hFind != INVALID_HANDLE_VALUE) {
-					do {
-						m_FontInstaller.InstallFontFile(fontDir + fd.cFileName);
-					} while (FindNextFileW(hFind, &fd));
-					FindClose(hFind);
+			for(int i=0; i<pathSize; i+=1){
+				if (::PathIsDirectoryW(path[i])) {
+					const CString ext[] = {L"*.ttf", L"*.otf", L"*.ttc"};
+					const int extSize = *(&ext + 1) - ext;
+					for(int j=0; j<extSize; j+=1){
+						WIN32_FIND_DATAW fd = { 0 };
+						HANDLE hFind = FindFirstFileW(path[i] + ext[j], &fd);
+						if (hFind != INVALID_HANDLE_VALUE) {
+							do {
+								m_FontInstaller.InstallFontFile(path[i] + fd.cFileName);
+							} while (FindNextFileW(hFind, &fd));
+							FindClose(hFind);
+						}
+					}
 				}
 			}
 		}
@@ -21232,4 +21231,3 @@ void CMainFrame::Stop()
 
 	m_CMediaControls.UpdateButtons();
 }
-
